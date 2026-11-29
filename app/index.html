@@ -77,6 +77,8 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}td.hot{color:var(--red
 .add label{display:flex;flex-direction:column;font-size:11.5px;color:var(--mute);gap:2px}
 .add .full{grid-column:1/-1}.add select,.add input{width:100%}
 .hint{color:var(--mute);font-size:12px}
+details.help{border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin-bottom:12px;background:var(--panel);font-size:12.5px}
+details.help summary{cursor:pointer;font-weight:600}details.help ol{padding-left:18px;margin:8px 0}details.help li{margin-bottom:4px}
 .issue.waived{border-left-color:var(--grey);opacity:.6}.issue.waived .k{color:var(--mute)}
 .issue.fix{border-left-color:#d98a1f}.issue.fix .k{color:#d98a1f}
 .tag{display:inline-block;font-size:10.5px;font-weight:700;border-radius:4px;padding:0 5px;margin-left:6px;vertical-align:1px}
@@ -104,6 +106,16 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}td.hot{color:var(--red
 </header>
 <main>
   <aside id="left">
+    <details class="help"><summary>How to use</summary>
+      <ol>
+        <li>Click <b>Open CAD file</b> (or drop a file on the 3D view) and choose a STEP file exported from Creo or SolidWorks.</li>
+        <li>The assembly is split into its groups. Click a group on the left to see the issues where its parts meet. Click the top item to see the joints between groups.</li>
+        <li>Click an issue to fly to it in 3D. Use <b>Waive</b> or <b>Needs fix</b> to record a decision.</li>
+        <li>Change the limits under <b>Rules</b>, or add your own (for example, gap more than 0.5 in).</li>
+        <li><b>Compare revision</b> shows what is new or resolved against an older file. <b>Export</b> gives a CSV or a report.</li>
+      </ol>
+      <div class="hint">Your file stays on your computer; nothing is uploaded. Accuracy is set by the mesh setting (0.05 mm by default). Gaps close to that value are not reliable: check critical fits in CAD. Only round holes and shafts are checked for misalignment.</div>
+    </details>
     <h2>Groups found</h2><ul class="tree" id="tree"></ul>
     <div class="what" style="margin-top:8px">Red number: issues at this group's own level. Grey number: issues in groups nested inside it.</div>
     <h2 style="margin-top:16px">Rules</h2>
@@ -118,7 +130,7 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}td.hot{color:var(--red
       <label>and<input id="rB" type="text" list="pl" placeholder="part, group or Any"></label>
       <label>Limit (<span id="rU">mm</span>)<input id="rL" type="number" step="any" min="0" value="12.7"></label>
       <label>Name (optional)<input id="rN" type="text" placeholder="e.g. Flange to cover"></label>
-      <div class="full"><button id="addRule" class="btn primary">Add rule</button> <button id="resetRules">Reset rules</button></div>
+      <div class="full"><button id="addRule" class="btn primary">Add rule</button> <button id="resetRules">Reset rules</button> <button id="saveRules" title="Download the rules as a file to share">Save rules</button> <label class="btn" for="loadRules" title="Load a rules file">Load rules<input id="loadRules" type="file" accept=".json" hidden></label></div>
       <div class="full hint" id="rErr"></div>
       <div class="full hint">Part names can end with * (Bolt*). A group name covers every part in it. Gap rules compare parts within the search distance chosen at the top.</div>
     </div>
@@ -495,6 +507,17 @@ $('#addRule').addEventListener('click',()=>{
   const T=TYPES[type], name=$('#rN').value.trim()||`${a==='Any'&&b==='Any'?'All parts':a+' and '+b}: ${T.label.toLowerCase()}`;
   rules.unshift({id:'U'+(nextRule++),name,type,a,b,limit:toMm(+raw),on:true}); saveRules(); sel=-1; recompute();
   $('#rN').value='';
+});
+$('#saveRules').addEventListener('click',()=>download('assembly-rules.json','application/json',JSON.stringify({app:'assembly-review',version:1,rules:rules.map(({name,type,a,b,limit,on})=>({name,type,a,b,limit_mm:limit,on}))},null,1)));
+$('#loadRules').addEventListener('change',e=>{
+  const f=e.target.files[0]; e.target.value=''; if(!f) return; const er=$('#rErr');
+  f.text().then(t=>{
+    const j=JSON.parse(t), L=Array.isArray(j)?j:j.rules; if(!Array.isArray(L)||!L.length) throw new Error('No rules found in that file.');
+    const out=L.map((r,i)=>{ const lim=+(r.limit_mm!==undefined?r.limit_mm:r.limit);
+      if(!TYPES[r.type]||!(lim>=0)) throw new Error('Rule '+(i+1)+' is not valid.');
+      return {id:'L'+(nextRule++),name:String(r.name||TYPES[r.type].label).slice(0,120),type:r.type,a:String(r.a||'Any'),b:String(r.b||'Any'),limit:lim,on:r.on!==false}; });
+    rules=out; saveRules(); sel=-1; er.textContent='Loaded '+out.length+' rules from '+f.name+'.'; if(D) recompute(); else renderRules?.();
+  }).catch(err=>{er.textContent='Could not load rules: '+err.message;});
 });
 $('#resetRules').addEventListener('click',()=>{rules=DEFAULT_RULES(); saveRules(); sel=-1; if(D) recompute();});
 $('#op').oninput=()=>D&&paint(); $('#onlyHot').onchange=()=>D&&paint(); $('#showW').onchange=()=>{sel=-1;if(D){renderUI();paint();}}; $('#nested').onchange=()=>{sel=-1;if(D){renderUI();paint();}};
