@@ -1,0 +1,15 @@
+node_modules/
+dist/
+build/
+*.log
+# Never commit the signing key or live license data
+license-server/private.pem
+license-server/licenses.json
+license-server/DEMO_KEY.txt
+# Local trial key made by `npm run setup-demo`
+/public.pem.demo
+# Customer CAD files
+*.step
+*.stp
+!app/sample.step.txt
+license-server/public.pem

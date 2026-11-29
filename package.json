@@ -1,0 +1,54 @@
+{
+  "name": "assembly-review",
+  "productName": "Assembly Review",
+  "version": "0.2.0",
+  "description": "Finds gaps, interference, tight fits and misalignment in CAD assemblies. Runs locally.",
+  "main": "main.js",
+  "author": "Internal Engineering",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --x64",
+    "test": "node license-server/test_license.js",
+    "setup-demo": "node setup-demo.js",
+    "license-server": "node license-server/server.js"
+  },
+  "build": {
+    "appId": "com.internal.assemblyreview",
+    "productName": "Assembly Review",
+    "asar": true,
+    "asarUnpack": [],
+    "files": [
+      "main.js",
+      "preload.js",
+      "license.js",
+      "license.html",
+      "config.json",
+      "public.pem",
+      "app/**/*"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  }
+}

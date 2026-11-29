@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Assembly Review: license</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<style>
+:root{--bg:#f6f6f4;--panel:#fff;--ink:#1f2328;--mute:#6b7280;--line:#e3e3df;--acc:#2f6fed;--red:#d9363e}
+@media (prefers-color-scheme:dark){:root{--bg:#15171a;--panel:#1d2024;--ink:#e6e8eb;--mute:#9aa1ab;--line:#2f343a;--acc:#6b9bff;--red:#ff6b72}}
+body{margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,Segoe UI,sans-serif}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:26px 28px;width:440px}
+h1{font-size:18px;margin:0 0 4px}p{color:var(--mute);margin:4px 0 16px}
+input{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+button{margin-top:12px;font:inherit;background:var(--acc);color:#fff;border:0;border-radius:6px;padding:8px 16px;cursor:pointer}
+button:disabled{opacity:.6}.msg{margin-top:12px;min-height:20px}.err{color:var(--red)}.small{font-size:12px;color:var(--mute);margin-top:16px;word-break:break-all}
+</style></head><body><div class="card">
+<h1>Activate Assembly Review</h1>
+<p>Enter the license key from your administrator. The app contacts the license server to check it. Your CAD files never leave this computer.</p>
+<input id="k" placeholder="License key" autofocus spellcheck="false">
+<button id="go">Activate</button>
+<div class="msg" id="m"></div>
+<div class="small" id="mid"></div>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+window.licenseApi.machineId().then(m=>$('#mid').textContent='This computer: '+m);
+window.licenseApi.status().then(s=>{if(s&&s.message)$('#m').innerHTML='<span class="err"></span>',$('#m').firstChild.textContent=s.message;});
+async function go(){
+  const key=$('#k').value.trim(); const m=$('#m'); m.textContent='';
+  if(!key){m.innerHTML='<span class="err">Enter a license key.</span>';return;}
+  $('#go').disabled=true; m.textContent='Checking with the license server...';
+  const r=await window.licenseApi.activate(key); $('#go').disabled=false;
+  if(r.state==='valid') m.textContent='Activated. Starting...';
+  else {m.innerHTML='<span class="err"></span>'; m.firstChild.textContent=r.message||'Activation failed.';}
+}
+$('#go').onclick=go; $('#k').addEventListener('keydown',e=>{if(e.key==='Enter')go();});
+</script></body></html>
