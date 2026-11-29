@@ -1,0 +1,9 @@
+{
+ "AR-EXAMPLE-0000-0000": {
+  "name": "Example team",
+  "seats": 3,
+  "expires": "2027-12-31T23:59:59.000Z",
+  "active": true,
+  "machines": []
+ }
+}
